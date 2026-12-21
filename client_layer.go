@@ -12,7 +12,7 @@ import (
 )
 
 // Version is the version of this SDK.
-const Version = "1.0.0"
+const Version = "1.2.0"
 
 // DefaultBaseURL is the production address of the API.
 const DefaultBaseURL = "https://api.controlresell.com"
@@ -71,6 +71,14 @@ type Client struct {
 	Catalogs *CatalogsService
 	// Webhooks are the seller's webhook endpoints, their deliveries and the recent events.
 	Webhooks *WebhooksService
+	// Notifications are the seller's notification settings.
+	Notifications *NotificationsService
+	// SavedFilters are the seller's saved item filters.
+	SavedFilters *SavedFiltersService
+	// Activity is the feed of what happened on the seller's accounts.
+	Activity *ActivityService
+	// AIPhotos are the AI-generated photos of the items.
+	AIPhotos *AIPhotosService
 	// API is the underlying generated client, configured with the key and the retries.
 	API *APIClient
 }
@@ -115,6 +123,10 @@ func NewClient(opts ...Option) (*Client, error) {
 		Favorites:     &FavoritesService{api},
 		Catalogs:      &CatalogsService{api},
 		Webhooks:      &WebhooksService{api},
+		Notifications: &NotificationsService{api},
+		SavedFilters:  &SavedFiltersService{api},
+		Activity:      &ActivityService{api},
+		AIPhotos:      &AIPhotosService{api},
 		API:           api,
 	}, nil
 }

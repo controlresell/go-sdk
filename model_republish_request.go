@@ -23,8 +23,10 @@ type RepublishRequest struct {
 	AccountIds []string `json:"accountIds,omitempty"`
 	PriceDrop NullablePriceDropRequest `json:"priceDrop,omitempty"`
 	PriceVariation NullableString `json:"priceVariation,omitempty"`
+	TargetPrice NullableMoney `json:"targetPrice,omitempty"`
 	AllowIfDeleted NullableBool `json:"allowIfDeleted,omitempty"`
 	ScheduledAt NullableTime `json:"scheduledAt,omitempty"`
+	AiPhotos NullableRepublishAiPhotos `json:"aiPhotos,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -164,6 +166,48 @@ func (o *RepublishRequest) UnsetPriceVariation() {
 	o.PriceVariation.Unset()
 }
 
+// GetTargetPrice returns the TargetPrice field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *RepublishRequest) GetTargetPrice() Money {
+	if o == nil || IsNil(o.TargetPrice.Get()) {
+		var ret Money
+		return ret
+	}
+	return *o.TargetPrice.Get()
+}
+
+// GetTargetPriceOk returns a tuple with the TargetPrice field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *RepublishRequest) GetTargetPriceOk() (*Money, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.TargetPrice.Get(), o.TargetPrice.IsSet()
+}
+
+// HasTargetPrice returns a boolean if a field has been set.
+func (o *RepublishRequest) HasTargetPrice() bool {
+	if o != nil && o.TargetPrice.IsSet() {
+		return true
+	}
+
+	return false
+}
+
+// SetTargetPrice gets a reference to the given NullableMoney and assigns it to the TargetPrice field.
+func (o *RepublishRequest) SetTargetPrice(v Money) {
+	o.TargetPrice.Set(&v)
+}
+// SetTargetPriceNil sets the value for TargetPrice to be an explicit nil
+func (o *RepublishRequest) SetTargetPriceNil() {
+	o.TargetPrice.Set(nil)
+}
+
+// UnsetTargetPrice ensures that no value is present for TargetPrice, not even an explicit nil
+func (o *RepublishRequest) UnsetTargetPrice() {
+	o.TargetPrice.Unset()
+}
+
 // GetAllowIfDeleted returns the AllowIfDeleted field value if set, zero value otherwise (both if not set or set to explicit null).
 func (o *RepublishRequest) GetAllowIfDeleted() bool {
 	if o == nil || IsNil(o.AllowIfDeleted.Get()) {
@@ -248,6 +292,48 @@ func (o *RepublishRequest) UnsetScheduledAt() {
 	o.ScheduledAt.Unset()
 }
 
+// GetAiPhotos returns the AiPhotos field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *RepublishRequest) GetAiPhotos() RepublishAiPhotos {
+	if o == nil || IsNil(o.AiPhotos.Get()) {
+		var ret RepublishAiPhotos
+		return ret
+	}
+	return *o.AiPhotos.Get()
+}
+
+// GetAiPhotosOk returns a tuple with the AiPhotos field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *RepublishRequest) GetAiPhotosOk() (*RepublishAiPhotos, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.AiPhotos.Get(), o.AiPhotos.IsSet()
+}
+
+// HasAiPhotos returns a boolean if a field has been set.
+func (o *RepublishRequest) HasAiPhotos() bool {
+	if o != nil && o.AiPhotos.IsSet() {
+		return true
+	}
+
+	return false
+}
+
+// SetAiPhotos gets a reference to the given NullableRepublishAiPhotos and assigns it to the AiPhotos field.
+func (o *RepublishRequest) SetAiPhotos(v RepublishAiPhotos) {
+	o.AiPhotos.Set(&v)
+}
+// SetAiPhotosNil sets the value for AiPhotos to be an explicit nil
+func (o *RepublishRequest) SetAiPhotosNil() {
+	o.AiPhotos.Set(nil)
+}
+
+// UnsetAiPhotos ensures that no value is present for AiPhotos, not even an explicit nil
+func (o *RepublishRequest) UnsetAiPhotos() {
+	o.AiPhotos.Unset()
+}
+
 func (o RepublishRequest) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -267,11 +353,17 @@ func (o RepublishRequest) ToMap() (map[string]interface{}, error) {
 	if o.PriceVariation.IsSet() {
 		toSerialize["priceVariation"] = o.PriceVariation.Get()
 	}
+	if o.TargetPrice.IsSet() {
+		toSerialize["targetPrice"] = o.TargetPrice.Get()
+	}
 	if o.AllowIfDeleted.IsSet() {
 		toSerialize["allowIfDeleted"] = o.AllowIfDeleted.Get()
 	}
 	if o.ScheduledAt.IsSet() {
 		toSerialize["scheduledAt"] = o.ScheduledAt.Get()
+	}
+	if o.AiPhotos.IsSet() {
+		toSerialize["aiPhotos"] = o.AiPhotos.Get()
 	}
 
 	for key, value := range o.AdditionalProperties {
@@ -298,8 +390,10 @@ func (o *RepublishRequest) UnmarshalJSON(data []byte) (err error) {
 		delete(additionalProperties, "accountIds")
 		delete(additionalProperties, "priceDrop")
 		delete(additionalProperties, "priceVariation")
+		delete(additionalProperties, "targetPrice")
 		delete(additionalProperties, "allowIfDeleted")
 		delete(additionalProperties, "scheduledAt")
+		delete(additionalProperties, "aiPhotos")
 		o.AdditionalProperties = additionalProperties
 	}
 

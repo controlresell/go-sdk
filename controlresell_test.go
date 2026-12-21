@@ -916,3 +916,233 @@ func TestFilesUploadReturnsATypedErrorWhenThePutIsRefused(t *testing.T) {
 		t.Fatalf("%T %v", err, err)
 	}
 }
+
+const uid = "0192f3c1-0000-7000-8000-000000000001"
+const savedFilter = `{"id":"` + uid + `","criteria":{}}`
+const aiPhoto = `{"id":"` + uid + `","sourceFileId":"` + uid + `","type":"x","credits":1,"status":"x","aiGenerated":true,"conditionChecked":true,"createdAt":"2026-10-24T00:00:00Z"}`
+const message = `{"id":"` + uid + `","conversationId":"` + uid + `","author":"x","type":"x","status":"x","createdAt":"2026-10-24T00:00:00Z"}`
+
+// newRouteBody is a valid response for the new routes, by path.
+func newRouteBody(method, path string) string {
+	switch {
+	case strings.HasSuffix(path, "/subscription") || strings.HasSuffix(path, "/subscription/pause"):
+		return `{"state":"x","plans":[],"limits":[],"features":[]}`
+	case strings.HasSuffix(path, "/goals"):
+		return `{}`
+	case strings.HasSuffix(path, "/notifications/settings"):
+		return `{"switches":{},"dailyRecapHour":1}`
+	case strings.HasSuffix(path, "/closet-promotion"):
+		return `{"accountId":"` + uid + `","auto":true,"autoAllowed":true,"pending":true,"canBuy":true,"history":[]}`
+	case strings.HasSuffix(path, "/analysis"):
+		return `{"itemId":1,"status":"x"}`
+	case strings.HasSuffix(path, "/price-estimation"):
+		return `{"itemId":1}`
+	case strings.HasSuffix(path, "/history"):
+		return `{"data":[],"nextCursor":null}`
+	case strings.Contains(path, "/platform-listings/"):
+		return `{"platform":"x"}`
+	case strings.Contains(path, "/listings/"):
+		return `{"itemId":1,"action":"x","accountIds":[],"scheduledAt":"2026-10-24T00:00:00Z"}`
+	case strings.Contains(path, "/offers/"):
+		return message
+	case strings.HasSuffix(path, "/shipping-extension"):
+		return `{"state":"x"}`
+	case strings.HasSuffix(path, "/label-settings"):
+		return `{"disableAutomaticLabelCreation":true,"dropOffType":"x","titleType":"x"}`
+	case strings.HasSuffix(path, "/files/import"):
+		return `{"id":"` + uid + `","url":"x","createdAt":"2026-10-24T00:00:00Z"}`
+	case strings.HasSuffix(path, "/invoice"):
+		return `{"id":"` + uid + `","number":"x","orderId":"` + uid + `","status":"x","issueDate":"2026-10-24T00:00:00Z","total":{"amount":"x","currency":"x"}}`
+	case strings.Contains(path, "/ai-photos/"):
+		return aiPhoto
+	}
+	return savedFilter
+}
+
+func TestActivityAllFollowsTheCursorWithTheSameFilters(t *testing.T) {
+	event := `{"id":"x","kind":"order","status":"x","at":"2026-10-24T00:00:00Z"}`
+	s, c := client(t, func(n int, w http.ResponseWriter, r *http.Request) {
+		if n == 1 {
+			reply(w, 200, `{"data":[`+event+`],"nextCursor":"c2"}`)
+			return
+		}
+		reply(w, 200, `{"data":[`+event+`],"nextCursor":null}`)
+	})
+	count := 0
+	for _, err := range c.Activity.All(context.Background(), controlresell.ActivityListParams{Kinds: []string{"order"}, AccountID: "a1"}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		count++
+	}
+	if count != 2 {
+		t.Fatalf("%d", count)
+	}
+	if q := s.calls[0].query; !strings.Contains(q, "kinds=order") || !strings.Contains(q, "accountId=a1") || strings.Contains(q, "cursor") {
+		t.Fatalf("first page: %s", q)
+	}
+	if q := s.calls[1].query; !strings.Contains(q, "kinds=order") || !strings.Contains(q, "cursor=c2") {
+		t.Fatalf("second page: %s", q)
+	}
+}
+
+func TestSavedFiltersAllCreateUpdateAndDelete(t *testing.T) {
+	var paths []string
+	s, c := client(t, func(n int, w http.ResponseWriter, r *http.Request) {
+		paths = append(paths, r.Method+" "+r.URL.Path)
+		switch n {
+		case 1:
+			reply(w, 200, `{"data":[`+savedFilter+`],"nextCursor":"c2"}`)
+		case 2:
+			reply(w, 200, `{"data":[],"nextCursor":null}`)
+		case 5:
+			w.WriteHeader(204)
+		default:
+			reply(w, 200, savedFilter)
+		}
+	})
+	ctx := context.Background()
+	count := 0
+	for _, err := range c.SavedFilters.All(ctx, controlresell.ListParams{}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		count++
+	}
+	if count != 1 {
+		t.Fatalf("%d", count)
+	}
+	if _, err := c.SavedFilters.Create(ctx, controlresell.SavedFilterCreateRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.SavedFilters.Update(ctx, "f1", controlresell.SavedFilterUpdateRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SavedFilters.Delete(ctx, "f1"); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"GET /api/public/v1/saved-filters", "GET /api/public/v1/saved-filters", "POST /api/public/v1/saved-filters",
+		"PUT /api/public/v1/saved-filters/f1", "DELETE /api/public/v1/saved-filters/f1"}
+	if strings.Join(paths, "|") != strings.Join(want, "|") {
+		t.Fatalf("%v", paths)
+	}
+	if s.calls[2].header.Get("Idempotency-Key") == "" {
+		t.Fatal("a POST carries an Idempotency-Key")
+	}
+}
+
+func TestANewWriteKeepsTheSameIdempotencyKeyAcrossRetriesAndUsesTheGivenOne(t *testing.T) {
+	s, c := client(t, func(n int, w http.ResponseWriter, r *http.Request) {
+		if n == 1 {
+			reply(w, 503, "")
+			return
+		}
+		reply(w, 200, newRouteBody(r.Method, r.URL.Path))
+	})
+	ctx := context.Background()
+	if _, err := c.AIPhotos.Keep(ctx, "p1"); err != nil {
+		t.Fatal(err)
+	}
+	if s.count() != 2 {
+		t.Fatalf("%d", s.count())
+	}
+	k := s.calls[0].header.Get("Idempotency-Key")
+	if k == "" || k != s.calls[1].header.Get("Idempotency-Key") {
+		t.Fatalf("%q %q", k, s.calls[1].header.Get("Idempotency-Key"))
+	}
+	if _, err := c.Orders.MakeInvoice(ctx, "o1", controlresell.WithIdempotencyKey("my-key")); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.calls[2].header.Get("Idempotency-Key"); got != "my-key" {
+		t.Fatalf("%q", got)
+	}
+}
+
+func TestTheNewRoutesUseTheirVerbAndPath(t *testing.T) {
+	var got []string
+	_, c := client(t, func(n int, w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.Method+" "+r.URL.Path)
+		reply(w, 200, newRouteBody(r.Method, r.URL.Path))
+	})
+	ctx := context.Background()
+	calls := []func() error{
+		func() error { _, err := c.Me.Subscription(ctx); return err },
+		func() error {
+			_, err := c.Me.PauseSubscription(ctx, controlresell.SubscriptionPauseRequest{})
+			return err
+		},
+		func() error { _, err := c.Me.ResumeSubscription(ctx); return err },
+		func() error { _, err := c.Me.Goals(ctx); return err },
+		func() error { _, err := c.Notifications.Settings(ctx); return err },
+		func() error { _, err := c.Accounts.ClosetPromotion(ctx, "a1"); return err },
+		func() error { _, err := c.Items.Analyze(ctx, 42, controlresell.ItemAnalysisRequest{}); return err },
+		func() error { _, err := c.Items.Analysis(ctx, 42); return err },
+		func() error { _, err := c.Items.PriceEstimation(ctx, 42); return err },
+		func() error { _, err := c.Items.History(ctx, 42, controlresell.ListParams{Limit: 5}); return err },
+		func() error {
+			_, err := c.Items.UpdatePlatformListing(ctx, 42, "vinted", controlresell.PlatformListingUpdateRequest{})
+			return err
+		},
+		func() error { _, err := c.Items.DeleteListing(ctx, 42, "l1"); return err },
+		func() error {
+			_, err := c.Conversations.AnswerOffer(ctx, "c1", "o1", controlresell.AnswerOfferRequest{})
+			return err
+		},
+		func() error { _, err := c.Conversations.ShippingExtension(ctx, "c1"); return err },
+		func() error { _, err := c.Orders.LabelSettings(ctx); return err },
+		func() error { _, err := c.Files.Import(ctx, controlresell.FileImportRequest{}); return err },
+	}
+	for i, call := range calls {
+		if err := call(); err != nil {
+			t.Fatalf("call %d: %v", i, err)
+		}
+	}
+	want := []string{"GET /api/public/v1/subscription", "PUT /api/public/v1/subscription/pause",
+		"DELETE /api/public/v1/subscription/pause", "GET /api/public/v1/goals", "GET /api/public/v1/notifications/settings",
+		"GET /api/public/v1/accounts/a1/closet-promotion", "POST /api/public/v1/items/42/analysis",
+		"GET /api/public/v1/items/42/analysis", "GET /api/public/v1/items/42/price-estimation",
+		"GET /api/public/v1/items/42/history", "PATCH /api/public/v1/items/42/platform-listings/vinted",
+		"DELETE /api/public/v1/items/42/listings/l1", "PUT /api/public/v1/conversations/c1/offers/o1",
+		"GET /api/public/v1/conversations/c1/shipping-extension", "GET /api/public/v1/orders/label-settings",
+		"POST /api/public/v1/files/import"}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("%v", got)
+	}
+}
+
+func TestUnlockResolvesOn204AndAConflictIsTyped(t *testing.T) {
+	s, c := client(t, func(n int, w http.ResponseWriter, r *http.Request) {
+		if n == 1 {
+			w.WriteHeader(204)
+			return
+		}
+		reply(w, 409, envelope("account_locked"))
+	})
+	if err := c.Accounts.Unlock(context.Background(), "a1"); err != nil || s.calls[0].method != "DELETE" {
+		t.Fatalf("%v", err)
+	}
+	var conflict *controlresell.ConflictError
+	if err := c.Accounts.LiftRestriction(context.Background(), "a1"); !errors.As(err, &conflict) {
+		t.Fatalf("%v", err)
+	}
+}
+
+func TestAIPhotosListSendsTheItemAndFollowsTheCursor(t *testing.T) {
+	s, c := client(t, func(n int, w http.ResponseWriter, r *http.Request) {
+		if n == 1 {
+			reply(w, 200, `{"data":[`+aiPhoto+`],"nextCursor":"c2"}`)
+			return
+		}
+		reply(w, 200, `{"data":[`+aiPhoto+`],"nextCursor":null}`)
+	})
+	count := 0
+	for _, err := range c.AIPhotos.All(context.Background(), 42, controlresell.ListParams{Limit: 10}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		count++
+	}
+	if count != 2 || !strings.Contains(s.calls[0].query, "itemId=42") || !strings.Contains(s.calls[1].query, "itemId=42") || !strings.Contains(s.calls[1].query, "cursor=c2") {
+		t.Fatalf("%d %v", count, s.calls)
+	}
+}

@@ -4,10 +4,10 @@ Go client for the [ControlResell](https://controlresell.com) public API (Go 1.23
 
 ## Install
 
-From the 1.0.0 release (Git tag `v1.0.0`):
+From the 1.2.0 release (Git tag `v1.2.0`):
 
 ```sh
-go get github.com/controlresell/go-sdk@v1.0.0
+go get github.com/controlresell/go-sdk@v1.2.0
 ```
 
 Versions are Git tags; see the [releases page](https://github.com/controlresell/go-sdk/releases) for the available ones.
@@ -65,6 +65,16 @@ for event, err := range client.Webhooks.AllEvents(ctx, controlresell.EventListPa
 		return err
 	}
 	fmt.Println(event.Type, event.Data["itemId"])
+}
+// More resources, same conventions (typed requests, iterators, an optional WithIdempotencyKey on every POST):
+// Me (Update, Subscription, Goals), Accounts (Delete, Unlock, LiftRestriction, ClosetPromotion), Items (Analyze, Analysis,
+// History, PriceEstimation, UpdateListings, CancelAction, purchase prices), Conversations (Items, AnswerOffer, SetAI,
+// ShippingExtension), Orders (LabelSettings, MakeInvoice), Files.Import, Notifications, SavedFilters, Activity and AIPhotos.
+for event, err := range client.Activity.All(ctx, controlresell.ActivityListParams{Kinds: []string{"order"}}) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(event.Kind)
 }
 ```
 

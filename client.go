@@ -51,6 +51,10 @@ type APIClient struct {
 
 	AccountsAPI *AccountsAPIService
 
+	ActivityAPI *ActivityAPIService
+
+	AiPhotosAPI *AiPhotosAPIService
+
 	CatalogsAPI *CatalogsAPIService
 
 	ConversationsAPI *ConversationsAPIService
@@ -65,7 +69,11 @@ type APIClient struct {
 
 	MeAPI *MeAPIService
 
+	NotificationsAPI *NotificationsAPIService
+
 	OrdersAPI *OrdersAPIService
+
+	SavedFiltersAPI *SavedFiltersAPIService
 
 	WebhooksAPI *WebhooksAPIService
 }
@@ -87,6 +95,8 @@ func NewAPIClient(cfg *Configuration) *APIClient {
 
 	// API Services
 	c.AccountsAPI = (*AccountsAPIService)(&c.common)
+	c.ActivityAPI = (*ActivityAPIService)(&c.common)
+	c.AiPhotosAPI = (*AiPhotosAPIService)(&c.common)
 	c.CatalogsAPI = (*CatalogsAPIService)(&c.common)
 	c.ConversationsAPI = (*ConversationsAPIService)(&c.common)
 	c.CustomersAPI = (*CustomersAPIService)(&c.common)
@@ -94,7 +104,9 @@ func NewAPIClient(cfg *Configuration) *APIClient {
 	c.FilesAPI = (*FilesAPIService)(&c.common)
 	c.ItemsAPI = (*ItemsAPIService)(&c.common)
 	c.MeAPI = (*MeAPIService)(&c.common)
+	c.NotificationsAPI = (*NotificationsAPIService)(&c.common)
 	c.OrdersAPI = (*OrdersAPIService)(&c.common)
+	c.SavedFiltersAPI = (*SavedFiltersAPIService)(&c.common)
 	c.WebhooksAPI = (*WebhooksAPIService)(&c.common)
 
 	return c

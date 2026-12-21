@@ -66,7 +66,7 @@ for event, err := range client.Webhooks.AllEvents(ctx, controlresell.EventListPa
 	}
 	fmt.Println(event.Type, event.Data["itemId"])
 }
-// More resources, same conventions (typed requests, iterators, an optional WithIdempotencyKey on every write):
+// More resources, same conventions (typed requests, iterators, an optional WithIdempotencyKey on every POST):
 // Me (Update, Subscription, Goals), Accounts (Delete, Unlock, LiftRestriction, ClosetPromotion), Items (Analyze, Analysis,
 // History, PriceEstimation, UpdateListings, CancelAction, purchase prices), Conversations (Items, AnswerOffer, SetAI,
 // ShippingExtension), Orders (LabelSettings, MakeInvoice), Files.Import, Notifications, SavedFilters, Activity and AIPhotos.

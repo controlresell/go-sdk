@@ -1126,3 +1126,23 @@ func TestUnlockResolvesOn204AndAConflictIsTyped(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestAIPhotosListSendsTheItemAndFollowsTheCursor(t *testing.T) {
+	s, c := client(t, func(n int, w http.ResponseWriter, r *http.Request) {
+		if n == 1 {
+			reply(w, 200, `{"data":[`+aiPhoto+`],"nextCursor":"c2"}`)
+			return
+		}
+		reply(w, 200, `{"data":[`+aiPhoto+`],"nextCursor":null}`)
+	})
+	count := 0
+	for _, err := range c.AIPhotos.All(context.Background(), 42, controlresell.ListParams{Limit: 10}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		count++
+	}
+	if count != 2 || !strings.Contains(s.calls[0].query, "itemId=42") || !strings.Contains(s.calls[1].query, "itemId=42") || !strings.Contains(s.calls[1].query, "cursor=c2") {
+		t.Fatalf("%d %v", count, s.calls)
+	}
+}

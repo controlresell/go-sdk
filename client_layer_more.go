@@ -381,19 +381,9 @@ func (s *AIPhotosService) Create(ctx context.Context, body AiPhotoCreateRequest,
 	return result(value, response, err)
 }
 
-// AIPhotoListParams are the parameters of an AI photo list.
-type AIPhotoListParams struct {
-	ListParams
-	// ItemID keeps the AI photos of one item; 0 for all.
-	ItemID int64
-}
-
-// List reads one page of AI photos.
-func (s *AIPhotosService) List(ctx context.Context, params AIPhotoListParams) (*AiPhotoPage, error) {
-	request := s.api.AiPhotosAPI.ListAiPhotos(ctx)
-	if params.ItemID != 0 {
-		request = request.ItemId(params.ItemID)
-	}
+// List reads one page of the AI photos of an item (the item is required by the API).
+func (s *AIPhotosService) List(ctx context.Context, itemID int64, params ListParams) (*AiPhotoPage, error) {
+	request := s.api.AiPhotosAPI.ListAiPhotos(ctx).ItemId(itemID)
 	if params.Limit > 0 {
 		request = request.Limit(params.Limit)
 	}
@@ -404,16 +394,14 @@ func (s *AIPhotosService) List(ctx context.Context, params AIPhotoListParams) (*
 	return result(value, response, err)
 }
 
-// All yields every AI photo, page after page, with the same filter (params.Cursor is ignored).
-func (s *AIPhotosService) All(ctx context.Context, params AIPhotoListParams) iter.Seq2[AiPhoto, error] {
+// All yields every AI photo of an item, page after page (params.Cursor is ignored).
+func (s *AIPhotosService) All(ctx context.Context, itemID int64, params ListParams) iter.Seq2[AiPhoto, error] {
 	return paginate(func(cursor string) ([]AiPhoto, *string, error) {
-		page := params
-		page.Cursor = cursor
-		result, err := s.List(ctx, page)
+		page, err := s.List(ctx, itemID, ListParams{Limit: params.Limit, Cursor: cursor})
 		if err != nil {
 			return nil, nil, err
 		}
-		return result.Data, result.NextCursor.Get(), nil
+		return page.Data, page.NextCursor.Get(), nil
 	})
 }
 

@@ -28,6 +28,7 @@ type Conversation struct {
 	BuyerId NullableString `json:"buyerId,omitempty"`
 	Unread bool `json:"unread"`
 	Pinned bool `json:"pinned"`
+	AiEnabled bool `json:"aiEnabled"`
 	LastMessage NullableMessage `json:"lastMessage,omitempty"`
 	LastMessageAt NullableTime `json:"lastMessageAt,omitempty"`
 	UpdatedAt time.Time `json:"updatedAt"`
@@ -40,12 +41,13 @@ type _Conversation Conversation
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewConversation(id string, accountId string, unread bool, pinned bool, updatedAt time.Time) *Conversation {
+func NewConversation(id string, accountId string, unread bool, pinned bool, aiEnabled bool, updatedAt time.Time) *Conversation {
 	this := Conversation{}
 	this.Id = id
 	this.AccountId = accountId
 	this.Unread = unread
 	this.Pinned = pinned
+	this.AiEnabled = aiEnabled
 	this.UpdatedAt = updatedAt
 	return &this
 }
@@ -280,6 +282,30 @@ func (o *Conversation) SetPinned(v bool) {
 	o.Pinned = v
 }
 
+// GetAiEnabled returns the AiEnabled field value
+func (o *Conversation) GetAiEnabled() bool {
+	if o == nil {
+		var ret bool
+		return ret
+	}
+
+	return o.AiEnabled
+}
+
+// GetAiEnabledOk returns a tuple with the AiEnabled field value
+// and a boolean to check if the value has been set.
+func (o *Conversation) GetAiEnabledOk() (*bool, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.AiEnabled, true
+}
+
+// SetAiEnabled sets field value
+func (o *Conversation) SetAiEnabled(v bool) {
+	o.AiEnabled = v
+}
+
 // GetLastMessage returns the LastMessage field value if set, zero value otherwise (both if not set or set to explicit null).
 func (o *Conversation) GetLastMessage() Message {
 	if o == nil || IsNil(o.LastMessage.Get()) {
@@ -411,6 +437,7 @@ func (o Conversation) ToMap() (map[string]interface{}, error) {
 	}
 	toSerialize["unread"] = o.Unread
 	toSerialize["pinned"] = o.Pinned
+	toSerialize["aiEnabled"] = o.AiEnabled
 	if o.LastMessage.IsSet() {
 		toSerialize["lastMessage"] = o.LastMessage.Get()
 	}
@@ -435,6 +462,7 @@ func (o *Conversation) UnmarshalJSON(data []byte) (err error) {
 		"accountId",
 		"unread",
 		"pinned",
+		"aiEnabled",
 		"updatedAt",
 	}
 
@@ -472,6 +500,7 @@ func (o *Conversation) UnmarshalJSON(data []byte) (err error) {
 		delete(additionalProperties, "buyerId")
 		delete(additionalProperties, "unread")
 		delete(additionalProperties, "pinned")
+		delete(additionalProperties, "aiEnabled")
 		delete(additionalProperties, "lastMessage")
 		delete(additionalProperties, "lastMessageAt")
 		delete(additionalProperties, "updatedAt")

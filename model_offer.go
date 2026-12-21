@@ -20,9 +20,11 @@ var _ MappedNullable = &Offer{}
 
 // Offer struct for Offer
 type Offer struct {
+	Id string `json:"id"`
 	Price Money `json:"price"`
 	OriginalPrice Money `json:"originalPrice"`
 	Status string `json:"status"`
+	TransactionId NullableString `json:"transactionId,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -32,8 +34,9 @@ type _Offer Offer
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewOffer(price Money, originalPrice Money, status string) *Offer {
+func NewOffer(id string, price Money, originalPrice Money, status string) *Offer {
 	this := Offer{}
+	this.Id = id
 	this.Price = price
 	this.OriginalPrice = originalPrice
 	this.Status = status
@@ -46,6 +49,30 @@ func NewOffer(price Money, originalPrice Money, status string) *Offer {
 func NewOfferWithDefaults() *Offer {
 	this := Offer{}
 	return &this
+}
+
+// GetId returns the Id field value
+func (o *Offer) GetId() string {
+	if o == nil {
+		var ret string
+		return ret
+	}
+
+	return o.Id
+}
+
+// GetIdOk returns a tuple with the Id field value
+// and a boolean to check if the value has been set.
+func (o *Offer) GetIdOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.Id, true
+}
+
+// SetId sets field value
+func (o *Offer) SetId(v string) {
+	o.Id = v
 }
 
 // GetPrice returns the Price field value
@@ -120,6 +147,48 @@ func (o *Offer) SetStatus(v string) {
 	o.Status = v
 }
 
+// GetTransactionId returns the TransactionId field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *Offer) GetTransactionId() string {
+	if o == nil || IsNil(o.TransactionId.Get()) {
+		var ret string
+		return ret
+	}
+	return *o.TransactionId.Get()
+}
+
+// GetTransactionIdOk returns a tuple with the TransactionId field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *Offer) GetTransactionIdOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.TransactionId.Get(), o.TransactionId.IsSet()
+}
+
+// HasTransactionId returns a boolean if a field has been set.
+func (o *Offer) HasTransactionId() bool {
+	if o != nil && o.TransactionId.IsSet() {
+		return true
+	}
+
+	return false
+}
+
+// SetTransactionId gets a reference to the given NullableString and assigns it to the TransactionId field.
+func (o *Offer) SetTransactionId(v string) {
+	o.TransactionId.Set(&v)
+}
+// SetTransactionIdNil sets the value for TransactionId to be an explicit nil
+func (o *Offer) SetTransactionIdNil() {
+	o.TransactionId.Set(nil)
+}
+
+// UnsetTransactionId ensures that no value is present for TransactionId, not even an explicit nil
+func (o *Offer) UnsetTransactionId() {
+	o.TransactionId.Unset()
+}
+
 func (o Offer) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -130,9 +199,13 @@ func (o Offer) MarshalJSON() ([]byte, error) {
 
 func (o Offer) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
+	toSerialize["id"] = o.Id
 	toSerialize["price"] = o.Price
 	toSerialize["originalPrice"] = o.OriginalPrice
 	toSerialize["status"] = o.Status
+	if o.TransactionId.IsSet() {
+		toSerialize["transactionId"] = o.TransactionId.Get()
+	}
 
 	for key, value := range o.AdditionalProperties {
 		toSerialize[key] = value
@@ -146,6 +219,7 @@ func (o *Offer) UnmarshalJSON(data []byte) (err error) {
 	// by unmarshalling the object into a generic map with string keys and checking
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
+		"id",
 		"price",
 		"originalPrice",
 		"status",
@@ -178,9 +252,11 @@ func (o *Offer) UnmarshalJSON(data []byte) (err error) {
 	additionalProperties := make(map[string]interface{})
 
 	if err = json.Unmarshal(data, &additionalProperties); err == nil {
+		delete(additionalProperties, "id")
 		delete(additionalProperties, "price")
 		delete(additionalProperties, "originalPrice")
 		delete(additionalProperties, "status")
+		delete(additionalProperties, "transactionId")
 		o.AdditionalProperties = additionalProperties
 	}
 
